@@ -1,0 +1,6 @@
+{
+  "name": "Smart Student Profile Dashboard",
+  "description": "A complete digital identity, academic & skill tracker, portfolio, and AI career mentor for every student.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

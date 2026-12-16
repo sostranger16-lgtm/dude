@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private student identity, contact details, and academic profile owned by a single authenticated student.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "college": { "type": "string", "maxLength": 160 },
+        "department": { "type": "string", "maxLength": 120 },
+        "degree": { "type": "string", "maxLength": 100 },
+        "semester": { "type": "number" },
+        "cgpa": { "type": "number" },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "location": { "type": "string", "maxLength": 120 },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "portfolioUrl": { "type": "string", "maxLength": 300 },
+        "targetRole": { "type": "string", "maxLength": 120 },
+        "interests": { "type": "array", "description": "Up to 15 academic and career interest tags." },
+        "sampleSeeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "semester", "cgpa", "sampleSeeded", "createdAt", "updatedAt"]
+    },
+    "PublicStudentCard": {
+      "title": "PublicStudentCard",
+      "description": "Non-PII shareable student summary card accessible via QR code link.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "college": { "type": "string", "maxLength": 160 },
+        "department": { "type": "string", "maxLength": 120 },
+        "degree": { "type": "string", "maxLength": 100 },
+        "semester": { "type": "number" },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "targetRole": { "type": "string", "maxLength": 120 },
+        "readinessScore": { "type": "number" },
+        "topSkills": { "type": "array" },
+        "projectCount": { "type": "number" },
+        "courseCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "semester", "readinessScore", "projectCount", "courseCount", "updatedAt"]
+    },
+    "SkillItem": {
+      "title": "SkillItem",
+      "description": "Technical or soft skill tracked by the student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["technical", "soft"] },
+        "proficiency": { "type": "number" },
+        "targetProficiency": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "proficiency", "targetProficiency", "createdAt", "updatedAt"]
+    },
+    "CourseItem": {
+      "title": "CourseItem",
+      "description": "Learning course and completion tracking item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "hoursCompleted": { "type": "number" },
+        "totalHours": { "type": "number" },
+        "progress": { "type": "number" },
+        "status": { "type": "string", "enum": ["in_progress", "completed", "planned"] },
+        "completedDate": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "platform", "category", "hoursCompleted", "totalHours", "progress", "status", "createdAt", "updatedAt"]
+    },
+    "AcademicRecord": {
+      "title": "AcademicRecord",
+      "description": "Semester academic performance and credits.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "semesterLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "semesterNumber": { "type": "number" },
+        "gpa": { "type": "number" },
+        "credits": { "type": "number" },
+        "highlights": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "semesterLabel", "semesterNumber", "gpa", "credits", "createdAt", "updatedAt"]
+    },
+    "PortfolioItem": {
+      "title": "PortfolioItem",
+      "description": "Academic/personal project or certificate/achievement.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["project", "achievement"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "issuerOrRole": { "type": "string", "maxLength": 120 },
+        "technologies": { "type": "array" },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "linkUrl": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "title", "description", "createdAt", "updatedAt"]
+    },
+    "InterviewSession": {
+      "title": "InterviewSession",
+      "description": "AI Mock Interview question, student answer, score, and feedback.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "answer": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "score": { "type": "number" },
+        "feedback": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "improvements": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "domain", "question", "answer", "score", "feedback", "createdAt"]
+    },
+    "CareerChatMessage": {
+      "title": "CareerChatMessage",
+      "description": "Multi-turn AI Career Assistant conversation message.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/students/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile and contact data."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicStudentCard" },
+      "description": "Non-PII public QR student card."
+    },
+    "/students/{userId}/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillItem" },
+      "description": "Skills owned by the student."
+    },
+    "/students/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseItem" },
+      "description": "Courses and learning hours owned by the student."
+    },
+    "/students/{userId}/academics/{recordId}": {
+      "schema": { "$ref": "#/entities/AcademicRecord" },
+      "description": "Semester academic GPA records owned by the student."
+    },
+    "/students/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioItem" },
+      "description": "Projects and achievements owned by the student."
+    },
+    "/students/{userId}/interviews/{interviewId}": {
+      "schema": { "$ref": "#/entities/InterviewSession" },
+      "description": "AI Mock Interview evaluations owned by the student."
+    },
+    "/students/{userId}/careerChats/{messageId}": {
+      "schema": { "$ref": "#/entities/CareerChatMessage" },
+      "description": "AI Career Assistant chat messages owned by the student."
+    }
+  }
+}

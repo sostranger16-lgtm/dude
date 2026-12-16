@@ -1,0 +1,319 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidBoundedStringArray(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 80));
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'semester', 'cgpa', 'sampleSeeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'phone', 'photoUrl', 'college', 'department',
+          'degree', 'semester', 'cgpa', 'bio', 'location', 'githubUrl', 'linkedinUrl',
+          'portfolioUrl', 'targetRole', 'interests', 'sampleSeeded', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && (!('college' in data) || (data.college is string && data.college.size() <= 160))
+        && (!('department' in data) || (data.department is string && data.department.size() <= 120))
+        && (!('degree' in data) || (data.degree is string && data.degree.size() <= 100))
+        && data.semester is number && data.semester >= 1 && data.semester <= 12
+        && data.cgpa is number && data.cgpa >= 0 && data.cgpa <= 10
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 1000))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 120))
+        && (!('githubUrl' in data) || (data.githubUrl is string && data.githubUrl.size() <= 300))
+        && (!('linkedinUrl' in data) || (data.linkedinUrl is string && data.linkedinUrl.size() <= 300))
+        && (!('portfolioUrl' in data) || (data.portfolioUrl is string && data.portfolioUrl.size() <= 300))
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 120))
+        && (!('interests' in data) || isValidBoundedStringArray(data.interests, 15))
+        && data.sampleSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicCard(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'semester', 'readinessScore', 'projectCount', 'courseCount', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'college', 'department', 'degree', 'semester',
+          'bio', 'targetRole', 'readinessScore', 'topSkills', 'projectCount', 'courseCount', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && (!('college' in data) || (data.college is string && data.college.size() <= 160))
+        && (!('department' in data) || (data.department is string && data.department.size() <= 120))
+        && (!('degree' in data) || (data.degree is string && data.degree.size() <= 100))
+        && data.semester is number && data.semester >= 1 && data.semester <= 12
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 1000))
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 120))
+        && data.readinessScore is number && data.readinessScore >= 0 && data.readinessScore <= 100
+        && (!('topSkills' in data) || isValidBoundedStringArray(data.topSkills, 10))
+        && data.projectCount is number && data.projectCount >= 0 && data.projectCount <= 500
+        && data.courseCount is number && data.courseCount >= 0 && data.courseCount <= 500
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkill(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'category', 'proficiency', 'targetProficiency', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'category', 'proficiency', 'targetProficiency', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.category in ['technical', 'soft']
+        && data.proficiency is number && data.proficiency >= 0 && data.proficiency <= 100
+        && data.targetProficiency is number && data.targetProficiency >= 0 && data.targetProficiency <= 100
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourse(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'platform', 'category', 'hoursCompleted', 'totalHours', 'progress', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'platform', 'category', 'hoursCompleted', 'totalHours', 'progress', 'status', 'completedDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 80
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.hoursCompleted is number && data.hoursCompleted >= 0 && data.hoursCompleted <= 2000
+        && data.totalHours is number && data.totalHours >= 1 && data.totalHours <= 2000
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.status in ['in_progress', 'completed', 'planned']
+        && (!('completedDate' in data) || (data.completedDate is string && data.completedDate.size() <= 30))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAcademicRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'semesterLabel', 'semesterNumber', 'gpa', 'credits', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'semesterLabel', 'semesterNumber', 'gpa', 'credits', 'highlights', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.semesterLabel is string && data.semesterLabel.size() >= 1 && data.semesterLabel.size() <= 40
+        && data.semesterNumber is number && data.semesterNumber >= 1 && data.semesterNumber <= 12
+        && data.gpa is number && data.gpa >= 0 && data.gpa <= 10
+        && data.credits is number && data.credits >= 0 && data.credits <= 60
+        && (!('highlights' in data) || (data.highlights is string && data.highlights.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioItem(data, userId) {
+      return data.keys().hasAll(['ownerId', 'kind', 'title', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'title', 'description', 'issuerOrRole', 'technologies', 'dateLabel', 'linkUrl', 'imageUrl', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.kind in ['project', 'achievement']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1500
+        && (!('issuerOrRole' in data) || (data.issuerOrRole is string && data.issuerOrRole.size() <= 120))
+        && (!('technologies' in data) || isValidBoundedStringArray(data.technologies, 12))
+        && (!('dateLabel' in data) || (data.dateLabel is string && data.dateLabel.size() <= 40))
+        && (!('linkUrl' in data) || (data.linkUrl is string && data.linkUrl.size() <= 400))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInterviewSession(data, userId) {
+      return data.keys().hasAll(['ownerId', 'domain', 'question', 'answer', 'score', 'feedback', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'domain', 'question', 'answer', 'score', 'feedback', 'improvements', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 80
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 1000
+        && data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 3000
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.feedback is string && data.feedback.size() >= 1 && data.feedback.size() <= 2000
+        && (!('improvements' in data) || (data.improvements is string && data.improvements.size() <= 1500))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCareerChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'content', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && data.createdAt is timestamp;
+    }
+
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPublicCard(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPublicCard(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'college', 'department', 'degree', 'semester',
+          'bio', 'targetRole', 'readinessScore', 'topSkills', 'projectCount', 'courseCount', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    match /students/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidStudentProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'phone', 'photoUrl', 'college', 'department',
+          'degree', 'semester', 'cgpa', 'bio', 'location', 'githubUrl', 'linkedinUrl',
+          'portfolioUrl', 'targetRole', 'interests', 'sampleSeeded', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /skills/{skillId} {
+        allow get: if isValidId(userId) && isValidId(skillId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(skillId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/students/$(userId))
+          && isValidSkill(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(skillId)
+          && isVerifiedOwner(userId)
+          && isValidSkill(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'proficiency', 'targetProficiency', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(skillId) && isVerifiedOwner(userId);
+      }
+
+      match /courses/{courseId} {
+        allow get: if isValidId(userId) && isValidId(courseId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(courseId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/students/$(userId))
+          && isValidCourse(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(courseId)
+          && isVerifiedOwner(userId)
+          && isValidCourse(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'platform', 'category', 'hoursCompleted', 'totalHours',
+            'progress', 'status', 'completedDate', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(courseId) && isVerifiedOwner(userId);
+      }
+
+      match /academics/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(recordId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/students/$(userId))
+          && isValidAcademicRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(recordId)
+          && isVerifiedOwner(userId)
+          && isValidAcademicRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'semesterLabel', 'semesterNumber', 'gpa', 'credits', 'highlights', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId);
+      }
+
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(projectId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/students/$(userId))
+          && isValidPortfolioItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(projectId)
+          && isVerifiedOwner(userId)
+          && isValidPortfolioItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'kind', 'title', 'description', 'issuerOrRole', 'technologies',
+            'dateLabel', 'linkUrl', 'imageUrl', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(projectId) && isVerifiedOwner(userId);
+      }
+
+      match /interviews/{interviewId} {
+        allow get: if isValidId(userId) && isValidId(interviewId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(interviewId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/students/$(userId))
+          && isValidInterviewSession(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(interviewId) && isVerifiedOwner(userId);
+      }
+
+      match /careerChats/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(messageId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/students/$(userId))
+          && isValidCareerChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}
